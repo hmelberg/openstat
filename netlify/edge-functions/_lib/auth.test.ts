@@ -209,8 +209,10 @@ Deno.test("makeAnvilUserFetcher maps /auth/me shape", async () => {
     makeAnvilUserFetcher("https://anvil.test/auth/me", 1000,
       (() => Promise.resolve(new Response(JSON.stringify(payload), { status }))) as typeof fetch);
   assertEquals(await mk({ user: { is_admin: true } })("t"), { ok: true, isAdmin: true });
-  assertEquals(await mk({ user: { is_admin: false } })("t"), { ok: true, isAdmin: false });
-  assertEquals(await mk({ user: {} })("t"), { ok: true, isAdmin: false });
+  assertEquals(await mk({ user: { is_admin: false, category: "internal" } })("t"), { ok: true, isAdmin: false });
+  // Open signup: a logged-in "free" (non-whitelisted) user has no AI access.
+  assertEquals(await mk({ user: { is_admin: false, category: "free" } })("t"), { ok: false, isAdmin: false });
+  assertEquals(await mk({ user: {} })("t"), { ok: false, isAdmin: false });
   assertEquals(await mk({}, 401)("t"), { ok: false, isAdmin: false });
 });
 
@@ -218,7 +220,9 @@ Deno.test("makeAnvilValidator: user/service_token ok, anonymous principal avvise
   const mk = (payload: unknown, status = 200) =>
     makeAnvilValidator("https://anvil.test/auth/me", 1000,
       (() => Promise.resolve(new Response(JSON.stringify(payload), { status }))) as typeof fetch);
-  assertEquals(await mk({ user: { email: "a@b.no" } })("t"), true);
+  assertEquals(await mk({ user: { email: "a@b.no", category: "internal" } })("t"), true);
+  assertEquals(await mk({ user: { email: "a@b.no", category: "free" } })("t"), false);
+  assertEquals(await mk({ user: { email: "a@b.no" } })("t"), false);
   assertEquals(await mk({ principal_kind: "service_token" })("t"), true);
   assertEquals(await mk({ principal_kind: "anonymous" })("t"), false);
   assertEquals(await mk({ principal_kind: "anonymous", user: null })("t"), false);

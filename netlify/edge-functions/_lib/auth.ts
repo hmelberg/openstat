@@ -274,6 +274,25 @@ export async function runGate(
   return null;
 }
 
+/**
+ * Anvil login is open to any email (magic link); a non-whitelisted email gets
+ * category "free". Being logged in is therefore NOT enough to spend our LLM
+ * key: require admin/superuser, or a non-free category that hasn't expired.
+ * Mirrors microdata-api server_code/llm_access.py.
+ */
+export function userHasAiAccess(user: unknown, now: number = Date.now()): boolean {
+  if (!user || typeof user !== "object") return false;
+  const u = user as Record<string, unknown>;
+  if (u.is_admin === true || u.is_superuser === true) return true;
+  const cat = typeof u.category === "string" ? u.category : "";
+  if (cat === "" || cat === "free") return false;
+  if (typeof u.expires_at === "string" && u.expires_at) {
+    const t = Date.parse(u.expires_at);
+    if (!Number.isNaN(t) && t <= now) return false;
+  }
+  return true;
+}
+
 /** Build an Anvil /auth/me validator with an abort timeout. */
 export function makeAnvilValidator(
   anvilUrl: string,
@@ -291,12 +310,13 @@ export function makeAnvilValidator(
       });
       if (!resp.ok) return false;
       const data = await resp.json();
-      // /auth/me returns { principal_kind, user, ... }. Accept a real user or
-      // a service token — Anvil's whitelist gates who can log in. An
+      // /auth/me returns { principal_kind, user, ... }. Accept a user with AI
+      // access (see userHasAiAccess — login itself is open to any email) or
+      // a service token. An
       // "anonymous" principal is NOT authenticated (same rule as
       // makeAnvilUserFetcher).
       return !!(data &&
-        (data.user || data.principal_kind === "service_token"));
+        (userHasAiAccess(data.user) || data.principal_kind === "service_token"));
     } catch (_e) {
       // network error / timeout -> treat as unauthorized rather than crashing
       return false;
@@ -340,7 +360,7 @@ export function makeAnvilUserFetcher(
       });
       if (!resp.ok) return { ok: false, isAdmin: false };
       const data = await resp.json();
-      const ok = !!(data && (data.user || data.principal_kind === "service_token"));
+      const ok = !!(data && (userHasAiAccess(data.user) || data.principal_kind === "service_token"));
       const isAdmin = !!(data && data.user && data.user.is_admin === true);
       return { ok, isAdmin };
     } catch (_e) {
