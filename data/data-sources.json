@@ -274,6 +274,121 @@
     "quirks": "Ressurssti = <provider>/<dataset> (f.eks. IMF/WEO:latest) med filters={\"<dimensjon>\": \"<kode>\"} — oversettes til ?dimensions=<url-enkodet JSON> (verifisert live 2026-08-01: IMF/WEO ufiltrert = 8624 serier mot 1000-taket → hard feil; med filters={\"weo-country\": \"NOR\"} = 44). Dimensjons- og verdikodene kommer fra table_metadata. Serie-masken (IMF/WEO:latest/NOR.NGDP_RPCH) virker fortsatt når man kjenner den eksakte koden. :latest 302-redirecter til versjonert dataset (fetch følger). Adapteren tvinger observations=1 og flater til langt format (series_code + dimensjoner + period + value). years= filtreres KLIENT-side (API-et har ingen tidsvindu-parametre). Datafriskhet avhenger av DBnomics' høsting. Utenfor openstat: python-pakken dbnomics, R-pakken rdbnomics."
   },
   {
+    "id": "strompris",
+    "navn": "Strømpris per time (hvakosterstrommen.no)",
+    "utgiver": "hvakosterstrommen.no (ENTSO-E-priser)",
+    "tillit": "etablert",
+    "tilgang": "rest",
+    "base_url": "https://www.hvakosterstrommen.no/api/v1/prices/",
+    "cors": true,
+    "join_nokler": [
+      "prisområde (NO1–NO5)",
+      "time_start"
+    ],
+    "sporrings_url_mal": "https://www.hvakosterstrommen.no/api/v1/prices/{aar}/{mm}-{dd}_{omraade}.json",
+    "quirks": "JSON, én fil per dag og prisområde: 2024/01-05_NO1.json. Fra 2021-10-01; eldre datoer gir 404. Uten mva., avgifter, nettleie og strømstøtte. Verifisert 2026-12-29."
+  },
+  {
+    "id": "valgresultat",
+    "navn": "Valgresultater",
+    "utgiver": "Valgdirektoratet",
+    "tillit": "offisiell",
+    "tilgang": "rest",
+    "base_url": "https://valgresultat.no/api/",
+    "cors": false,
+    "join_nokler": [
+      "kommunenummer",
+      "valgår"
+    ],
+    "sporrings_url_mal": "https://valgresultat.no/api/{aar}/{type}/{fylke}/{kommune}",
+    "quirks": "JSON: {år}/{type} for landet, {år}/st/03/0301 for kommune. st = stortingsvalg, ko = kommunevalg. 2009–2025 virker, 2007 gir 404. frammote.prosent = valgdeltakelse. Kommunenummer fra valgåret. Verifisert 2026-12-29."
+  },
+  {
+    "id": "udir",
+    "navn": "Elevundersøkelsen og skoleregisteret (Udir)",
+    "utgiver": "Utdanningsdirektoratet",
+    "tillit": "offisiell",
+    "tilgang": "rest",
+    "base_url": "https://api.statistikkbanken.udir.no/api/rest/v2/Eksport",
+    "cors": false,
+    "join_nokler": [
+      "Organisasjonsnummer",
+      "Kommunekode",
+      "Skoleaarnavn"
+    ],
+    "quirks": "Rot-URL lister tabellene; bare Elevundersøkelsen er åpen (8 tabeller), IKKE karakterer eller nasjonale prøver. {id}/filterSpec gir filtre, {id}/data krever filter, f.eks. ?filter=TidID(202612)_EnhetID(-12). Desimalkomma i tekstfelt. Skoleregister: https://data-nsr.udir.no/v4/enheter. Verifisert 2026-12-29."
+  },
+  {
+    "id": "brreg",
+    "navn": "Enhetsregisteret og Regnskapsregisteret",
+    "utgiver": "Brønnøysundregistrene",
+    "tillit": "offisiell",
+    "tilgang": "rest",
+    "base_url": "https://data.brreg.no/",
+    "cors": false,
+    "join_nokler": [
+      "organisasjonsnummer",
+      "kommunenummer",
+      "næringskode"
+    ],
+    "quirks": "JSON. enhetsregisteret/api/enheter?naeringskode=47.730&size=100 (dagens enheter); regnskapsregisteret/regnskap/{orgnr} gir ikke hele historikken (ett regnskap i stikkprøven). Verifisert 2026-12-29."
+  },
+  {
+    "id": "nb",
+    "navn": "Nasjonalbiblioteket (aviser og bøker)",
+    "utgiver": "Nasjonalbiblioteket",
+    "tillit": "offisiell",
+    "tilgang": "rest",
+    "base_url": "https://api.nb.no/catalog/v1/",
+    "cors": true,
+    "join_nokler": [
+      "år"
+    ],
+    "quirks": "Treff per år: items?q=ORD&filter=mediatype:aviser&aggs=year:300&size=0 (_embedded.aggregations). Teller avisutgaver, ikke artikler. Del ALLTID på samme søk uten q: antall utgaver varierer (38 148 i 2010, 25 468 i 2025). Verifisert 2026-12-29."
+  },
+  {
+    "id": "kartverket",
+    "navn": "Adresser og kommunegrenser (Kartverket)",
+    "utgiver": "Kartverket",
+    "tillit": "offisiell",
+    "tilgang": "rest",
+    "base_url": "https://ws.geonorge.no/adresser/v1/",
+    "cors": true,
+    "join_nokler": [
+      "kommunenummer",
+      "koordinater"
+    ],
+    "quirks": "JSON: sok?sok=ADRESSE&treffPerSide=1 gir koordinater og dagens kommunenummer, ikke grunnkrets. punktsok?lat=&lon=&radius= finner adresser nær et punkt. Kommune for et punkt: https://api.kartverket.no/kommuneinfo/v1/punkt?nord=&ost=&koordsys=4258. Verifisert 2026-12-29."
+  },
+  {
+    "id": "vegvesen",
+    "navn": "Vegdatabanken NVDB (tunneler, veier)",
+    "utgiver": "Statens vegvesen",
+    "tillit": "offisiell",
+    "tilgang": "rest",
+    "base_url": "https://nvdbapiles.atlas.vegvesen.no/",
+    "cors": true,
+    "join_nokler": [
+      "kommunenummer",
+      "veglenke"
+    ],
+    "quirks": "JSON: vegobjekter/api/v4/vegobjekter/67?antall=1&inkluder=egenskaper (67 = tunnelløp, med Åpningsår og lengde). Trafikktall per punkt: GraphQL med POST til https://trafikkdata-api.atlas.vegvesen.no/. Verifisert 2026-12-29."
+  },
+  {
+    "id": "stortinget",
+    "navn": "Stortingets åpne data",
+    "utgiver": "Stortinget",
+    "tillit": "offisiell",
+    "tilgang": "rest",
+    "base_url": "https://data.stortinget.no/eksport/",
+    "cors": true,
+    "join_nokler": [
+      "sak_id",
+      "sesjonid"
+    ],
+    "quirks": "saker?sesjonid=2015-2016&format=json. Saker fra 1986-87 (eldre skrivemåte: 1998-99). voteringer?sakid=… gir voteringer. Viser behandling og vedtak, IKKE når en regel trådte i kraft. Datoer som /Date(ms)/. Verifisert 2026-12-29."
+  },
+  {
     "id": "apd",
     "navn": "Awesome Public Datasets (fellesskapskatalog)",
     "utgiver": "awesomedata/apd-core (GitHub-fellesskap)",
